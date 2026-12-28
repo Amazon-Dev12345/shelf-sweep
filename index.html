@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelf Sweep · eBay inventory check</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="engine.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <strong><i aria-hidden="true"></i>Shelf Sweep</strong>
+  <span class="privacy">Local only</span>
+  <button id="reset" disabled>Reset</button>
+</div></header>
+<main class="wrap">
+  <div class="bar intro">
+    <div><h1>Inventory check</h1>
+    <p>Compare physical SKUs with your eBay active listings. No listing changes are made.</p></div>
+    <button id="sample">Try sample</button>
+  </div>
+  <section class="setup" aria-label="Count setup">
+    <div>
+      <h2><b>01</b> Active listings</h2>
+      <div id="drop">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6"/></svg>
+        <span id="filename">Drop your CSV here</span>
+        <button id="choose">Choose CSV</button>
+        <input hidden type="file" id="file" accept=".csv,.tsv,text/csv">
+      </div>
+      <p>Include Custom label (SKU) and Available quantity. Use one unit per SKU.</p>
+    </div>
+    <div>
+      <h2><b>02</b><label for="scans">Physical scans</label><output id="counter">0 scans</output></h2>
+      <textarea id="scans" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Scan or paste one SKU per line"></textarea>
+      <p>Set your scanner to send Enter after each code. Matching is case-sensitive.</p>
+    </div>
+    <div>
+      <h2><b>03</b>Count scope</h2>
+      <label for="prefix">SKU prefix <small>Optional</small></label>
+      <input id="prefix" placeholder="All SKUs" spellcheck="false" autocomplete="off" autocapitalize="off">
+      <label class="check"><input type="checkbox" id="complete" disabled> Count complete</label>
+      <p>Check only after counting the full scope. Pending listings will be marked unscanned.</p>
+    </div>
+  </section>
+  <p role="alert" id="error"></p>
+  <section class="results" aria-labelledby="heading">
+    <div class="bar">
+      <h2 id="heading" tabindex="-1">Results</h2>
+      <span role="status" id="summary"></span>
+      <button id="download" disabled>↓ Download CSV</button>
+    </div>
+    <div id="filters" role="group" aria-label="Filter results by status"></div>
+    <div id="empty">Choose a listings CSV or try the sample to see results.</div>
+    <div class="scroll" tabindex="0" hidden id="grid">
+      <table aria-label="Inventory results">
+        <thead><tr><th>Status</th><th>SKU</th><th>Listing</th><th>Qty</th><th>Reason</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="bar" id="pages" hidden><button id="prev">Previous</button><span id="range" role="status"></span><button id="next">Next</button></div>
+  </section>
+  <footer>Downloads include all result statuses. Data stays in this tab and clears on reload.</footer>
+</main>
+</body>
+</html>
