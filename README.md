@@ -2,7 +2,13 @@
 
 Compare physical stock with an eBay active listings export in your browser. Shelf Sweep flags missing scans, unexpected items and ambiguous labels for manual review. It never changes listings.
 
+**[Windows x64 ZIP](https://github.com/Amazon-Dev12345/shelf-sweep/releases/latest/download/shelf-sweep-windows-x64.zip)** · **[Single HTML download](https://github.com/Amazon-Dev12345/shelf-sweep/releases/latest/download/shelf-sweep.html)**
+
+Extract the whole ZIP and start `shelf-sweep.exe`. The unsigned Windows app uses the Microsoft Edge WebView2 Runtime. You can also open the HTML file directly in a modern browser, including on macOS and Linux.
+
 ![Example stocktake](docs/preview.png)
+
+Loading a real UTF-8 listings file after the demo clears the example scans and prefix. The app asks before discarding edited sample scans. Refreshing a real file keeps your physical count.
 
 ## Try it in 30 seconds
 
@@ -44,3 +50,7 @@ Processing stays in the browser tab. Reset or reload clears the session. Downloa
 Run `node --test` from the project folder with a recent version of Node.js. No package installation is needed.
 
 [MIT license](LICENSE)
+
+## Rebuild the downloads
+
+Run `node --test` and `node build.mjs` with a current Node.js installation. The latter creates a standalone HTML file in a clean checkout. On Windows x64, run `.\windows\build.ps1` from PowerShell with the .NET Framework 4 compiler installed. The script downloads the pinned WebView2 SDK, checks its digest, and packages the desktop app in `dist/`.

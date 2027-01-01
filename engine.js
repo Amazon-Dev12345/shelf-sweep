@@ -89,13 +89,25 @@
     return map;
   }
 
-  function reconcile(csvText, scansText, { prefix = '', complete = false } = {}) {
-    prefix = prefix.trim();
+  // Parse and index the file once. Scanner keystrokes only change the count.
+  function prepare(csvText) {
     const inventory = listings(csvText);
-    const scans = scansText.split(/\r\n?|\n/).map(s => s.trim()).filter(Boolean);
-    const scanned = frequencies(scans);
     const skus = frequencies(inventory.map(r => r.sku));
     const items = frequencies(inventory.map(r => r.item));
+    return {
+      total: inventory.length,
+      check: (scans, options) => compare(inventory, skus, items, scans, options)
+    };
+  }
+
+  function reconcile(csvText, scansText, options) {
+    return prepare(csvText).check(scansText, options);
+  }
+
+  function compare(inventory, skus, items, scansText, { prefix = '', complete = false } = {}) {
+    prefix = prefix.trim();
+    const scans = scansText.split(/\r\n?|\n/).map(s => s.trim()).filter(Boolean);
+    const scanned = frequencies(scans);
     const rows = [];
     const counts = { matched: 0, review: 0, unknown: 0, outside: 0, pending: 0, unscanned: 0 };
     function add(status, reason, sku, item = '', title = '', quantity = '') {
@@ -138,7 +150,7 @@
     return [fields.join(','), ...rows.map(row => fields.map(k => cell(row[k])).join(','))].join('\r\n') + '\r\n';
   }
 
-  const api = { parseCSV, reconcile, toCSV };
+  const api = { parseCSV, prepare, reconcile, toCSV };
   globalThis.ShelfEngine = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

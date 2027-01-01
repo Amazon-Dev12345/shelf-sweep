@@ -11,3 +11,9 @@ out/
 reports/
 .vscode/
 .idea/
+
+/dist/
+/shelf-sweep.html
+!docs/preview.png
+/dist/
+/build/

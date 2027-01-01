@@ -7,6 +7,8 @@ const labels = {
   pending: 'Pending', unscanned: 'Unscanned', outside: 'Outside'
 };
 const pageSize = 100;
+const samplePrefix = 'A-';
+const sampleScans = 'A-001\nA-002\nA-003\nA-004\nA-004\nA-009\nB-001\n';
 let report = null, result = null, filter = 'all', page = 0, version = 0, loading = false;
 
 function element(tag, value) {
@@ -35,7 +37,7 @@ function render() {
     button.setAttribute('aria-pressed', String(filter === key));
     button.disabled = !rows.length;
   });
-  $('download').disabled = !rows.length;
+  $('download').disabled = loading || !rows.length;
   $('grid').hidden = !visible.length;
   $('empty').hidden = !!visible.length;
   $('empty').textContent = !result ? 'Choose a listings CSV or try the sample to see results.'
@@ -63,28 +65,24 @@ function render() {
   }
 }
 
+function controls() {
+  $('filename').textContent = loading ? 'Reading CSV…' : report?.name || 'Drop your CSV here';
+  $('sample').disabled = !!(loading || report || scans.value || prefix.value || $('error').textContent);
+  $('reset').disabled = !$('sample').disabled;
+  $('download').disabled = loading || !result?.rows.length;
+  complete.disabled = loading || !result;
+}
+
 function update() {
-  result = null;
   filter = 'all';
   page = 0;
-  if (report) {
-    try {
-      result = ShelfEngine.reconcile(report, scans.value, {
-        prefix: prefix.value, complete: complete.checked
-      });
-      if (!result.total) throw new Error('No listing records found. Choose a CSV with at least one listing.');
-    } catch (error) {
-      $('error').textContent = error.message;
-      report = result = null;
-      $('filename').textContent = 'Drop your CSV here';
-    }
-  }
-  complete.disabled = !result;
+  result = report ? report.inventory.check(scans.value, {
+    prefix: prefix.value, complete: complete.checked
+  }) : null;
   const count = result?.scanned ?? scans.value.split('\n').filter(line => line.trim()).length;
   $('counter').textContent = count + (count === 1 ? ' scan' : ' scans');
   $('summary').textContent = result ? result.total + ' listings imported · ' + result.rows.length + ' result rows' : '';
-  $('sample').disabled = !!(loading || report || scans.value || prefix.value || $('error').textContent);
-  $('reset').disabled = !$('sample').disabled;
+  controls();
   render();
 }
 
@@ -105,25 +103,37 @@ $('next').onclick = () => changePage(1);
 async function load(files) {
   const token = ++version;
   loading = true;
-  report = null;
-  $('filename').textContent = 'Reading CSV…';
   $('error').textContent = '';
-  changed();
+  controls();
   try {
     if (files.length !== 1) throw new Error('Choose one CSV file at a time.');
     const file = files[0];
-    const contents = await file.text();
+    const bytes = await file.arrayBuffer();
     if (token !== version) return;
-    if (!contents.trim()) throw new Error('Empty CSV. Select an active listings report.');
-    report = contents;
-    $('filename').textContent = file.name;
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch { throw new Error('Save the listings as a UTF-8 CSV and try again.'); }
+    const inventory = ShelfEngine.prepare(text);
+    if (!inventory.total) throw new Error('No listing records found. Choose a CSV with at least one listing.');
+
+    // Validate before replacing anything. Demo scans must never match real listings.
+    if (report?.sample) {
+      const edited = (scans.value && scans.value !== sampleScans) ||
+        (prefix.value && prefix.value !== samplePrefix);
+      if (edited && !window.confirm('Replace the sample and clear the edited scans and prefix? Cancel to keep your edits.')) return;
+      scans.value = prefix.value = '';
+    }
+    report = { name: file.name, inventory };
+    changed();
   } catch (error) {
     if (token !== version) return;
-    $('error').textContent = error.message;
-    $('filename').textContent = 'Drop your CSV here';
+    $('error').textContent = error.message + (report ? ' The previous listings are still active.' : '');
+  } finally {
+    if (token === version) {
+      loading = false;
+      controls();
+    }
   }
-  loading = false;
-  changed();
 }
 $('choose').onclick = () => $('file').click();
 $('file').onchange = event => {
@@ -145,16 +155,16 @@ drop.ondrop = event => {
 
 $('sample').onclick = () => {
   version++;
-  $('filename').textContent = 'Sample · studio-stock.csv';
-  report = `Custom label (SKU),Item number,Title,Available quantity
+  const inventory = ShelfEngine.prepare(`Custom label (SKU),Item number,Title,Available quantity
 A-001,10001,Brass desk lamp,1
 A-002,10002,Stoneware pitcher,1
 A-003,10003,Canvas tool roll,2
 A-004,10004,Oak letter tray,1
 A-005,10005,Metal wall clock,1
-B-001,10006,Glass bud vase,1`;
-  prefix.value = 'A-';
-  scans.value = 'A-001\nA-002\nA-003\nA-004\nA-004\nA-009\nB-001\n';
+B-001,10006,Glass bud vase,1`);
+  report = { name: 'Sample · studio-stock.csv', sample: true, inventory };
+  prefix.value = samplePrefix;
+  scans.value = sampleScans;
   changed();
 };
 $('reset').onclick = () => {
@@ -163,7 +173,6 @@ $('reset').onclick = () => {
   report = null;
   loading = false;
   scans.value = prefix.value = $('error').textContent = '';
-  $('filename').textContent = 'Drop your CSV here';
   changed();
 };
 $('download').onclick = () => {
